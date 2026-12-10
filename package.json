@@ -1,0 +1,54 @@
+{
+  "name": "n8n-nodes-catalog-copilot",
+  "version": "0.1.0",
+  "description": "Search a product catalogue from n8n: semantic search, product lookup, comparison and category listing, backed by a JSON API with evals.",
+  "keywords": [
+    "n8n-community-node-package",
+    "n8n",
+    "ecommerce",
+    "product-search",
+    "rag",
+    "agents"
+  ],
+  "license": "MIT",
+  "author": {
+    "name": "Momchil Todorov",
+    "email": "momchil.v.todorov@gmail.com"
+  },
+  "homepage": "https://github.com/MomchilTodorov/n8n-nodes-catalog-copilot",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/MomchilTodorov/n8n-nodes-catalog-copilot.git"
+  },
+  "main": "index.js",
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc && node scripts/copy-assets.mjs",
+    "dev": "tsc --watch",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "check": "tsx scripts/check.ts",
+    "prepublishOnly": "npm run build && npm test"
+  },
+  "n8n": {
+    "n8nNodesApiVersion": 1,
+    "credentials": [
+      "dist/credentials/CatalogCopilotApi.credentials.js"
+    ],
+    "nodes": [
+      "dist/nodes/CatalogCopilot/CatalogCopilot.node.js"
+    ]
+  },
+  "peerDependencies": {
+    "n8n-workflow": "*"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "n8n-workflow": "^1.70.0",
+    "tsx": "^4.19.0",
+    "typescript": "^5.7.0",
+    "vitest": "^2.1.0"
+  }
+}
