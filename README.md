@@ -15,6 +15,15 @@ n8n workflow  ──HTTP──▶  FastAPI (/api/*)  ──▶  retriever + cata
                               └── mounts the Gradio demo at /
 ```
 
+## What it looks like
+
+![The workflow: trigger, search, then one detail call per hit](https://raw.githubusercontent.com/MomchilTodorov/n8n-nodes-catalog-copilot/main/docs/n8n-workflow.jpeg)
+
+Search returns five products and `Get full record` runs once per hit, so the
+catalogue detail call is not a loop you have to build.
+
+![Search output: five ranked products with price and score](https://raw.githubusercontent.com/MomchilTodorov/n8n-nodes-catalog-copilot/main/docs/n8n-search-output.jpeg)
+
 ## Why this exists
 
 An agency that runs forty WooCommerce stores does not want a chat window. It
