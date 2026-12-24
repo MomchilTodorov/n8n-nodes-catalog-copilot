@@ -292,7 +292,8 @@ export class CatalogCopilot implements INodeType {
 
 function describe(error: unknown): string {
   if (error instanceof CatalogApiError) {
-    return explain(error) ?? error.message;
+    const details = explain(error);
+    return details ? `${error.message} — ${details}` : error.message;
   }
   return error instanceof Error ? error.message : String(error);
 }
