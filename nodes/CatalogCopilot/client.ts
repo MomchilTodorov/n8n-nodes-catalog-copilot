@@ -167,8 +167,9 @@ export class CatalogClient {
   private async call<T>(request: { method: 'GET' | 'POST'; path: string; qs?: RequestOptions['qs']; body?: unknown }): Promise<T> {
     const headers: Record<string, string> = { Accept: 'application/json' };
     if (this.token) headers.Authorization = `Bearer ${this.token}`;
+    let response: unknown;
     try {
-      return (await this.http({
+      response = await this.http({
         url: `${this.baseUrl}${request.path}`,
         method: request.method,
         qs: request.qs,
@@ -176,10 +177,19 @@ export class CatalogClient {
         headers,
         json: true,
         ...(this.timeout ? { timeout: this.timeout } : {}),
-      })) as T;
+      });
     } catch (error) {
       throw toApiError(error);
     }
+
+    if (typeof response !== 'object' || response === null || Array.isArray(response)) {
+      throw new CatalogApiError(
+        'Expected a JSON object from Catalog Copilot. Check that the credential Base URL points to the API.',
+        undefined,
+        undefined,
+      );
+    }
+    return response as T;
   }
 }
 

@@ -132,6 +132,19 @@ describe('auth', () => {
 });
 
 describe('errors', () => {
+  it.each([
+    { kind: 'an HTML page', body: '<!doctype html><title>Catalog Copilot</title>' },
+    { kind: 'an empty body', body: undefined },
+    { kind: 'JSON null', body: null },
+    { kind: 'a JSON array', body: [] },
+  ])('reports an invalid API response when the server returns $kind', async ({ body }) => {
+    const http = fakeHttp(() => body);
+    await expect(client(http).search({ query: 'headphones' })).rejects.toMatchObject({
+      name: 'CatalogApiError',
+      message: expect.stringContaining('Check that the credential Base URL points to the API'),
+    });
+  });
+
   it('reads the message and hint out of an n8n-shaped failure', async () => {
     const http = fakeHttp(() => {
       const error = new Error('Request failed with status code 422') as Error & {

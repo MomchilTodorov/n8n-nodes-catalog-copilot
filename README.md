@@ -118,6 +118,9 @@ headphones, laptop, …"*. A 429 says the demo budget is spent and points at
 self-hosting. `NodeOperationError` carries that as the description, so it shows
 up in the editor next to the node that produced it. With **Continue On Fail** the
 item becomes `{ "error": "…" }` and the rest of the batch keeps running.
+If the server returns a web page or an empty body, the node asks you to check
+the Base URL in the credential. A valid search with zero matches still returns
+an empty `results` array.
 
 **4. The client enforces the server's contract early.**
 Limit is clamped to 1–10, compare refuses more than four ids, a blank query never
@@ -173,7 +176,7 @@ credentials/CatalogCopilotApi.credentials.ts   base URL + optional bearer token
 nodes/CatalogCopilot/CatalogCopilot.node.ts    parameters, operations, error mapping
 nodes/CatalogCopilot/client.ts                 the testable HTTP client
 nodes/CatalogCopilot/types.ts                  the wire contract
-test/client.test.ts                            15 unit tests, no network
+test/                                          HTTP client and node tests, no network
 scripts/check.ts                               live contract check
 examples/search-workflow.json                  importable workflow
 ```
