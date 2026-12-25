@@ -1,4 +1,4 @@
-import type { ICredentialTestRequest, ICredentialType, INodeProperties } from 'n8n-workflow';
+import type { IAuthenticateGeneric, ICredentialTestRequest, ICredentialType, INodeProperties } from 'n8n-workflow';
 
 /** What the node reads back from `getCredentials`. */
 export interface CatalogCopilotApiCredentials {
@@ -35,10 +35,19 @@ export class CatalogCopilotApi implements ICredentialType {
     },
   ];
 
+  authenticate: IAuthenticateGeneric = {
+    type: 'generic',
+    properties: {
+      headers: {
+        Authorization: '={{ $credentials.apiToken?.trim() ? "Bearer " + $credentials.apiToken.trim() : "" }}',
+      },
+    },
+  };
+
   test: ICredentialTestRequest = {
     request: {
       baseURL: '={{$credentials.baseUrl}}',
-      url: '/healthz',
+      url: '/api/categories',
       method: 'GET',
     },
   };

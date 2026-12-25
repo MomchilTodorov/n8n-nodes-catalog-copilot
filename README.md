@@ -85,7 +85,8 @@ Requires Node 20+ and n8n 1.x.
 - **API Token** — only when the server runs with `CATALOG_API_TOKEN` set. Sent as
   `Authorization: Bearer …`.
 
-The credential has a test button; it calls `/healthz`.
+The credential test calls `/api/categories`. On a token-protected instance,
+a missing or invalid token fails the test. The public demo works with a blank token.
 
 ## Import the example
 
