@@ -3,6 +3,23 @@ import { expect, it, vi } from 'vitest';
 
 import { CatalogCopilot } from '../nodes/CatalogCopilot/CatalogCopilot.node';
 
+async function executeBatch(
+  parameters: Array<Record<string, unknown>>,
+  httpRequest: ReturnType<typeof vi.fn>,
+  continueOnFail = false,
+) {
+  const execution = {
+    getInputData: () => parameters.map((json) => ({ json })),
+    getCredentials: async () => ({ baseUrl: 'https://api.test' }),
+    getNodeParameter: (name: string, index: number, fallback?: unknown) =>
+      parameters[index][name] ?? fallback,
+    helpers: { httpRequest },
+    continueOnFail: () => continueOnFail,
+  } as unknown as IExecuteFunctions;
+  const [results] = await new CatalogCopilot().execute.call(execution);
+  return results;
+}
+
 it('keeps API messages and hints on failed items while continuing the batch', async () => {
   const product = { id: 'sony-wh-1000xm5', name: 'Sony WH-1000XM5' };
   const httpRequest = vi.fn()
@@ -17,16 +34,7 @@ it('keeps API messages and hints on failed items while continuing the batch', as
     { operation: 'search', query: 'headphones', category: 'typo' },
     { operation: 'getProduct', productId: product.id },
   ];
-  const execution = {
-    getInputData: () => parameters.map((json) => ({ json })),
-    getCredentials: async () => ({ baseUrl: 'https://api.test' }),
-    getNodeParameter: (name: string, index: number, fallback?: unknown) =>
-      (parameters[index] as Record<string, unknown>)[name] ?? fallback,
-    helpers: { httpRequest },
-    continueOnFail: () => true,
-  } as unknown as IExecuteFunctions;
-
-  const [results] = await new CatalogCopilot().execute.call(execution);
+  const results = await executeBatch(parameters, httpRequest, true);
 
   expect(results).toEqual([
     { json: { error: 'Product missing-id was not found — HTTP 404' }, pairedItem: { item: 0 } },
@@ -37,4 +45,27 @@ it('keeps API messages and hints on failed items while continuing the batch', as
     { json: product, pairedItem: { item: 2 } },
   ]);
   expect(httpRequest).toHaveBeenCalledTimes(3);
+});
+
+it('preserves missing IDs in split comparisons without adding extra product items', async () => {
+  const first = { id: 'a', name: 'Product A', price_usd: 10, attributes: {}, features: [] };
+  const second = { id: 'b', name: 'Product B', price_usd: 20, attributes: {}, features: [] };
+  const partial = { products: [first, second], missing: ['unknown'] };
+  const httpRequest = vi.fn()
+    .mockResolvedValueOnce(partial)
+    .mockResolvedValueOnce({ products: [first, second], missing: [] })
+    .mockResolvedValueOnce(partial);
+  const parameters = [
+    { operation: 'compare', productIds: 'a, b, unknown' },
+    { operation: 'compare', productIds: 'a, b' },
+    { operation: 'compare', productIds: 'a, b, unknown', splitResults: false },
+  ];
+
+  expect(await executeBatch(parameters, httpRequest)).toEqual([
+    { json: { ...first, missing: ['unknown'] }, pairedItem: { item: 0 } },
+    { json: { ...second, missing: ['unknown'] }, pairedItem: { item: 0 } },
+    { json: first, pairedItem: { item: 1 } },
+    { json: second, pairedItem: { item: 1 } },
+    { json: partial, pairedItem: { item: 2 } },
+  ]);
 });

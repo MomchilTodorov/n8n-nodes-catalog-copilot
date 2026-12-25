@@ -214,9 +214,10 @@ export class CatalogCopilot implements INodeType {
             const ids = parseProductIds(this.getNodeParameter('productIds', index, '') as string);
             const response = await client.compare(ids);
             if (this.getNodeParameter('splitResults', index, true) as boolean) {
+              const missing = response.missing?.length ? { missing: response.missing } : {};
               for (const product of response.products) {
                 returnData.push({
-                  json: product as unknown as IDataObject,
+                  json: { ...product, ...missing },
                   pairedItem: { item: index },
                 });
               }

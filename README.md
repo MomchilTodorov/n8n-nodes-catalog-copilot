@@ -44,6 +44,10 @@ Both halves are small on purpose — the interesting decisions are below.
 | **List Categories** | `category`, `products`, `price_range_usd` | Routing, reporting |
 | **Health Check** | `status`, `products`, `backend`, `offline`, `version` | A pre-flight guard before a batch run |
 
+With **Split Results Into Items** enabled, a partial comparison includes the
+`missing` IDs on each returned product item. With splitting disabled, look for
+`missing` alongside the `products` array.
+
 Search responds like this (real output, trimmed):
 
 ```json
