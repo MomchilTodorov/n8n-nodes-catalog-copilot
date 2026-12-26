@@ -69,3 +69,22 @@ it('preserves missing IDs in split comparisons without adding extra product item
     { json: partial, pairedItem: { item: 2 } },
   ]);
 });
+
+it('applies the configured timeout to every request in a batch', async () => {
+  const httpRequest = vi.fn().mockResolvedValue({ categories: [] });
+  await executeBatch([
+    { operation: 'health', requestTimeoutSeconds: 30 },
+    { operation: 'listCategories' },
+  ], httpRequest);
+
+  expect(httpRequest).toHaveBeenCalledTimes(2);
+  expect(httpRequest).toHaveBeenNthCalledWith(1, expect.objectContaining({ timeout: 30_000 }));
+  expect(httpRequest).toHaveBeenNthCalledWith(2, expect.objectContaining({ timeout: 30_000 }));
+});
+
+it('keeps the transport default for existing workflows', async () => {
+  const httpRequest = vi.fn().mockResolvedValue({ status: 'ok' });
+  await executeBatch([{ operation: 'health' }], httpRequest);
+
+  expect(httpRequest.mock.calls[0][0]).not.toHaveProperty('timeout');
+});

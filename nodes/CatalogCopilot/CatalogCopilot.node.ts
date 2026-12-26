@@ -147,20 +147,32 @@ export class CatalogCopilot implements INodeType {
           'Whether to output one item per product, so the following node runs once per result',
         displayOptions: { show: { operation: ['search', 'listCategories', 'compare'] } },
       },
+      {
+        displayName: 'Request Timeout (Seconds)',
+        name: 'requestTimeoutSeconds',
+        type: 'number',
+        noDataExpression: true,
+        default: 0,
+        typeOptions: { minValue: 0 },
+        description: 'Maximum time to wait for each API request. Zero uses the n8n default.',
+      },
     ],
   };
 
   async execute(this: IExecuteFunctions): Promise<INodeExecutionData[][]> {
     const items = this.getInputData();
+    if (items.length === 0) return [[]];
     const returnData: INodeExecutionData[] = [];
 
     const credentials = (await this.getCredentials(
       'catalogCopilotApi',
     )) as unknown as CatalogCopilotApiCredentials;
+    const timeoutSeconds = this.getNodeParameter('requestTimeoutSeconds', 0, 0) as number;
 
     const client = new CatalogClient({
       baseUrl: credentials.baseUrl,
       token: credentials.apiToken,
+      timeout: timeoutSeconds > 0 ? timeoutSeconds * 1000 : undefined,
       http: (options) =>
         this.helpers.httpRequest(options as unknown as IHttpRequestOptions) as Promise<unknown>,
     });

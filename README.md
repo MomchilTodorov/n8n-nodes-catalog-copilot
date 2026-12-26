@@ -48,6 +48,9 @@ With **Split Results Into Items** enabled, a partial comparison includes the
 `missing` IDs on each returned product item. With splitting disabled, look for
 `missing` alongside the `products` array.
 
+**Request Timeout (Seconds)** applies to each API request. Leave it at `0` to
+use n8n's default. Allow extra startup time for a public demo that has been idle.
+
 Search responds like this (real output, trimmed):
 
 ```json
