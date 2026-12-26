@@ -283,8 +283,12 @@ export class CatalogCopilot implements INodeType {
         }
       } catch (error) {
         if (this.continueOnFail()) {
+          const json: IDataObject = { error: describe(error) };
+          if (error instanceof CatalogApiError && error.status !== undefined) {
+            json.statusCode = error.status;
+          }
           returnData.push({
-            json: { error: describe(error) },
+            json,
             pairedItem: { item: index },
           });
           continue;

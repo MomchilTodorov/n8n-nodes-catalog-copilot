@@ -37,14 +37,32 @@ it('keeps API messages and hints on failed items while continuing the batch', as
   const results = await executeBatch(parameters, httpRequest, true);
 
   expect(results).toEqual([
-    { json: { error: 'Product missing-id was not found — HTTP 404' }, pairedItem: { item: 0 } },
+    { json: { error: 'Product missing-id was not found — HTTP 404', statusCode: 404 }, pairedItem: { item: 0 } },
     {
-      json: { error: 'Unknown category — HTTP 422 — valid categories: headphones' },
+      json: { error: 'Unknown category — HTTP 422 — valid categories: headphones', statusCode: 422 },
       pairedItem: { item: 1 },
     },
     { json: product, pairedItem: { item: 2 } },
   ]);
   expect(httpRequest).toHaveBeenCalledTimes(3);
+});
+
+it('distinguishes rate limiting from a request that received no HTTP response', async () => {
+  const httpRequest = vi.fn()
+    .mockRejectedValueOnce({ response: { status: 429, data: { error: 'Search limit exceeded' } } })
+    .mockRejectedValueOnce(new Error('Connection timed out'));
+  const parameters = [
+    { operation: 'search', query: 'headphones' },
+    { operation: 'search', query: 'keyboards' },
+  ];
+
+  expect(await executeBatch(parameters, httpRequest, true)).toEqual([
+    {
+      json: { error: expect.stringContaining('Search limit exceeded'), statusCode: 429 },
+      pairedItem: { item: 0 },
+    },
+    { json: { error: 'Connection timed out' }, pairedItem: { item: 1 } },
+  ]);
 });
 
 it('preserves missing IDs in split comparisons without adding extra product items', async () => {
