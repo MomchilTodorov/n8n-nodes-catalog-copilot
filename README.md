@@ -130,8 +130,8 @@ check `{{ $json.statusCode }}` for `429` and send that item to a Wait node.
 If the API sends `Retry-After` in seconds, set the Wait node's delay to
 `{{ $json.retryAfterSeconds }}`.
 If the server returns a web page or an empty body, the node asks you to check
-the Base URL in the credential. A valid search with zero matches still returns
-an empty `results` array.
+the Base URL in the credential. Search responses must contain the query and a
+`results` array. The array can be empty when there are no matches.
 
 **4. The client enforces the server's contract early.**
 Limit is clamped to 1–10, compare refuses more than four ids, a blank query never

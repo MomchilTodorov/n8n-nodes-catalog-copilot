@@ -124,3 +124,22 @@ it('keeps the transport default for existing workflows', async () => {
 
   expect(httpRequest.mock.calls[0][0]).not.toHaveProperty('timeout');
 });
+
+it('distinguishes malformed search data from a valid search with zero matches', async () => {
+  const emptySearch = { query: 'keyboards', results: [] };
+  const httpRequest = vi.fn()
+    .mockResolvedValueOnce(ok({ query: 'headphones' }))
+    .mockResolvedValueOnce(ok(emptySearch));
+  const parameters = [
+    { operation: 'search', query: 'headphones' },
+    { operation: 'search', query: 'keyboards' },
+  ];
+
+  expect(await executeBatch(parameters, httpRequest, true)).toEqual([
+    {
+      json: { error: expect.stringContaining('Expected a query and a results array.') },
+      pairedItem: { item: 0 },
+    },
+    { json: emptySearch, pairedItem: { item: 1 } },
+  ]);
+});

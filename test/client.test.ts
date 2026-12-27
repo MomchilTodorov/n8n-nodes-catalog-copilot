@@ -82,6 +82,17 @@ describe('search', () => {
     await expect(client(http).search({ query: '   ' })).rejects.toThrow('Query must not be empty');
     expect(http).not.toHaveBeenCalled();
   });
+
+  it.each([
+    { status: 'ok' },
+    { query: 'headphones', results: null },
+    { query: 'headphones', results: { id: 'a' } },
+    { results: [] },
+  ])('reports an invalid search response for %j', async (body) => {
+    const http = fakeHttp(() => body);
+    await expect(client(http).search({ query: 'headphones' }))
+      .rejects.toThrow('Expected a query and a results array.');
+  });
 });
 
 describe('getProduct', () => {

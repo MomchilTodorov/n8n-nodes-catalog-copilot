@@ -195,7 +195,7 @@ export class CatalogCopilot implements INodeType {
               category: this.getNodeParameter('category', index, '') as string,
               maxPrice: this.getNodeParameter('maxPrice', index, 0) as number,
             });
-            const hits = response.results ?? [];
+            const hits = response.results;
             if (this.getNodeParameter('splitResults', index, true) as boolean) {
               if (hits.length === 0) {
                 returnData.push({

@@ -120,7 +120,7 @@ export class CatalogClient {
     if (!query) {
       throw new CatalogApiError('Query must not be empty.', undefined, undefined);
     }
-    return this.call<SearchResponse>({
+    const response = await this.call<SearchResponse>({
       method: 'GET',
       path: '/api/search',
       qs: {
@@ -130,6 +130,14 @@ export class CatalogClient {
         max_price: params.maxPrice && params.maxPrice > 0 ? params.maxPrice : undefined,
       },
     });
+    if (typeof response.query !== 'string' || !Array.isArray(response.results)) {
+      throw new CatalogApiError(
+        'Invalid Catalog Copilot search response. Expected a query and a results array.',
+        undefined,
+        undefined,
+      );
+    }
+    return response;
   }
 
   async getProduct(productId: string): Promise<ProductDetail> {
