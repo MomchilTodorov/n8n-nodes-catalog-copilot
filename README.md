@@ -122,12 +122,13 @@ that promise for no gain.
 
 **3. Errors are actionable, not numeric.**
 A 422 becomes *"unknown category 'headfones' — HTTP 422 — valid categories:
-headphones, laptop, …"*. A 429 says the demo budget is spent and points at
-self-hosting. `NodeOperationError` carries that as the description, so it shows
+headphones, laptop, …"*. `NodeOperationError` carries the details as the description, so it shows
 up in the editor next to the node that produced it. With **Continue On Fail** the
 item becomes `{ "error": "…" }` and the rest of the batch keeps running.
 HTTP failures also include a numeric `statusCode`. For example, an IF node can
 check `{{ $json.statusCode }}` for `429` and send that item to a Wait node.
+If the API sends `Retry-After` in seconds, set the Wait node's delay to
+`{{ $json.retryAfterSeconds }}`.
 If the server returns a web page or an empty body, the node asks you to check
 the Base URL in the credential. A valid search with zero matches still returns
 an empty `results` array.

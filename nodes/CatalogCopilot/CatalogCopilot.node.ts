@@ -22,7 +22,7 @@ import type {
 } from 'n8n-workflow';
 import { NodeOperationError } from 'n8n-workflow';
 
-import { CatalogApiError, CatalogClient, parseProductIds } from './client';
+import { CatalogApiError, CatalogClient, parseProductIds, toApiError } from './client';
 import type { CatalogCopilotApiCredentials } from '../../credentials/CatalogCopilotApi.credentials';
 
 const OPERATIONS: INodeProperties = {
@@ -173,8 +173,15 @@ export class CatalogCopilot implements INodeType {
       baseUrl: credentials.baseUrl,
       token: credentials.apiToken,
       timeout: timeoutSeconds > 0 ? timeoutSeconds * 1000 : undefined,
-      http: (options) =>
-        this.helpers.httpRequest(options as unknown as IHttpRequestOptions) as Promise<unknown>,
+      http: async (options) => {
+        const response = await this.helpers.httpRequest({
+          ...(options as unknown as IHttpRequestOptions),
+          returnFullResponse: true,
+          ignoreHttpStatusErrors: true,
+        }) as { statusCode: number; headers: Record<string, unknown>; body: unknown };
+        if (response.statusCode < 200 || response.statusCode >= 300) throw toApiError(response);
+        return response.body;
+      },
     });
 
     for (let index = 0; index < items.length; index++) {
@@ -286,6 +293,7 @@ export class CatalogCopilot implements INodeType {
           const json: IDataObject = { error: describe(error) };
           if (error instanceof CatalogApiError && error.status !== undefined) {
             json.statusCode = error.status;
+            if (error.retryAfterSeconds !== undefined) json.retryAfterSeconds = error.retryAfterSeconds;
           }
           returnData.push({
             json,
@@ -325,6 +333,10 @@ function explain(error: CatalogApiError): string | undefined {
   if (error.status) parts.push(`HTTP ${error.status}`);
   const hint = error.hint;
   if (hint) parts.push(hint);
-  if (error.status === 429) parts.push('the demo budget is exhausted; retry later or self-host');
+  if (error.status === 429) {
+    parts.push(error.retryAfterSeconds === undefined
+      ? 'retry later'
+      : `retry after ${error.retryAfterSeconds} seconds`);
+  }
   return parts.length ? parts.join(' — ') : undefined;
 }

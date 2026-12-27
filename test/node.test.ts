@@ -3,6 +3,10 @@ import { expect, it, vi } from 'vitest';
 
 import { CatalogCopilot } from '../nodes/CatalogCopilot/CatalogCopilot.node';
 
+function ok(body: unknown) {
+  return { statusCode: 200, headers: {}, body };
+}
+
 async function executeBatch(
   parameters: Array<Record<string, unknown>>,
   httpRequest: ReturnType<typeof vi.fn>,
@@ -28,7 +32,7 @@ it('keeps API messages and hints on failed items while continuing the batch', as
       statusCode: 422,
       body: { error: 'Unknown category', valid_categories: ['headphones'] },
     })
-    .mockResolvedValueOnce(product);
+    .mockResolvedValueOnce(ok(product));
   const parameters = [
     { operation: 'getProduct', productId: 'missing-id' },
     { operation: 'search', query: 'headphones', category: 'typo' },
@@ -49,7 +53,11 @@ it('keeps API messages and hints on failed items while continuing the batch', as
 
 it('distinguishes rate limiting from a request that received no HTTP response', async () => {
   const httpRequest = vi.fn()
-    .mockRejectedValueOnce({ response: { status: 429, data: { error: 'Search limit exceeded' } } })
+    .mockResolvedValueOnce({
+      statusCode: 429,
+      headers: { 'Retry-After': '60' },
+      body: { error: 'Search limit exceeded' },
+    })
     .mockRejectedValueOnce(new Error('Connection timed out'));
   const parameters = [
     { operation: 'search', query: 'headphones' },
@@ -58,11 +66,19 @@ it('distinguishes rate limiting from a request that received no HTTP response', 
 
   expect(await executeBatch(parameters, httpRequest, true)).toEqual([
     {
-      json: { error: expect.stringContaining('Search limit exceeded'), statusCode: 429 },
+      json: {
+        error: 'Search limit exceeded — HTTP 429 — retry after 60 seconds',
+        statusCode: 429,
+        retryAfterSeconds: 60,
+      },
       pairedItem: { item: 0 },
     },
     { json: { error: 'Connection timed out' }, pairedItem: { item: 1 } },
   ]);
+  expect(httpRequest).toHaveBeenNthCalledWith(1, expect.objectContaining({
+    returnFullResponse: true,
+    ignoreHttpStatusErrors: true,
+  }));
 });
 
 it('preserves missing IDs in split comparisons without adding extra product items', async () => {
@@ -70,9 +86,9 @@ it('preserves missing IDs in split comparisons without adding extra product item
   const second = { id: 'b', name: 'Product B', price_usd: 20, attributes: {}, features: [] };
   const partial = { products: [first, second], missing: ['unknown'] };
   const httpRequest = vi.fn()
-    .mockResolvedValueOnce(partial)
-    .mockResolvedValueOnce({ products: [first, second], missing: [] })
-    .mockResolvedValueOnce(partial);
+    .mockResolvedValueOnce(ok(partial))
+    .mockResolvedValueOnce(ok({ products: [first, second], missing: [] }))
+    .mockResolvedValueOnce(ok(partial));
   const parameters = [
     { operation: 'compare', productIds: 'a, b, unknown' },
     { operation: 'compare', productIds: 'a, b' },
@@ -89,7 +105,9 @@ it('preserves missing IDs in split comparisons without adding extra product item
 });
 
 it('applies the configured timeout to every request in a batch', async () => {
-  const httpRequest = vi.fn().mockResolvedValue({ categories: [] });
+  const httpRequest = vi.fn()
+    .mockResolvedValueOnce(ok({ status: 'ok' }))
+    .mockResolvedValueOnce(ok({ categories: [] }));
   await executeBatch([
     { operation: 'health', requestTimeoutSeconds: 30 },
     { operation: 'listCategories' },
@@ -101,7 +119,7 @@ it('applies the configured timeout to every request in a batch', async () => {
 });
 
 it('keeps the transport default for existing workflows', async () => {
-  const httpRequest = vi.fn().mockResolvedValue({ status: 'ok' });
+  const httpRequest = vi.fn().mockResolvedValue(ok({ status: 'ok' }));
   await executeBatch([{ operation: 'health' }], httpRequest);
 
   expect(httpRequest.mock.calls[0][0]).not.toHaveProperty('timeout');

@@ -132,6 +132,13 @@ describe('auth', () => {
 });
 
 describe('errors', () => {
+  it('only exposes valid Retry-After delays for rate-limit errors', () => {
+    expect(toApiError({ response: { status: 429, headers: { 'retry-after': '0' } } }).retryAfterSeconds).toBe(0);
+    expect(toApiError({ status: 429, headers: { 'retry-after': '1.5' } }).retryAfterSeconds).toBeUndefined();
+    expect(toApiError({ status: 429, headers: { 'retry-after': '-30' } }).retryAfterSeconds).toBeUndefined();
+    expect(toApiError({ status: 503, headers: { 'retry-after': '60' } }).retryAfterSeconds).toBeUndefined();
+  });
+
   it.each([
     { kind: 'an HTML page', body: '<!doctype html><title>Catalog Copilot</title>' },
     { kind: 'an empty body', body: undefined },

@@ -47,6 +47,7 @@ export class CatalogApiError extends Error {
     message: string,
     readonly status: number | undefined,
     readonly payload: ApiErrorPayload | undefined,
+    readonly retryAfterSeconds?: number,
   ) {
     super(message);
     this.name = 'CatalogApiError';
@@ -205,7 +206,8 @@ export function toApiError(error: unknown): CatalogApiError {
     status?: number;
     statusCode?: number;
     body?: unknown;
-    response?: { status?: number; data?: unknown; body?: unknown };
+    headers?: Record<string, unknown>;
+    response?: { status?: number; data?: unknown; body?: unknown; headers?: Record<string, unknown> };
   };
   const status = candidate?.statusCode ?? candidate?.status ?? candidate?.response?.status;
   const payload = (candidate?.body ?? candidate?.response?.data ?? candidate?.response?.body) as
@@ -217,5 +219,18 @@ export function toApiError(error: unknown): CatalogApiError {
     candidate?.message ||
     'The catalogue API did not respond as expected.';
 
-  return new CatalogApiError(message, status, payload && typeof payload === 'object' ? payload : undefined);
+  const retryAfterSeconds = status === 429
+    ? readRetryAfterSeconds(candidate.headers ?? candidate.response?.headers)
+    : undefined;
+  return new CatalogApiError(message, status, payload && typeof payload === 'object' ? payload : undefined, retryAfterSeconds);
+}
+
+function readRetryAfterSeconds(headers?: Record<string, unknown>): number | undefined {
+  const header = Object.entries(headers ?? {}).find(([name]) => name.toLowerCase() === 'retry-after');
+  const value = header?.[1];
+  if (typeof value !== 'string' && typeof value !== 'number') return undefined;
+  const text = String(value).trim();
+  if (!/^\d+$/.test(text)) return undefined;
+  const seconds = Number(text);
+  return Number.isSafeInteger(seconds) ? seconds : undefined;
 }
